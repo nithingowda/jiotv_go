@@ -152,18 +152,18 @@ func genXML() ([]byte, error) {
 
 			if err := client.Do(req, resp); err != nil {
 				// Handle error
-				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: %v", channel.ID, offset, err)
+				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: %v", channel.ChannelID, offset, err)
 				continue
 			}
 			if status := resp.StatusCode(); status != fasthttp.StatusOK {
-				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: HTTP status %d", channel.ID, offset, status)
+				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: HTTP status %d", channel.ChannelID, offset, status)
 				continue
 			}
 
 			var epgResponse EPGResponse
 			if err := json.Unmarshal(resp.Body(), &epgResponse); err != nil {
 				// Handle error
-				utils.Log.Printf("Error unmarshaling EPG response for channel %d, offset %d: %v", channel.ID, offset, err)
+				utils.Log.Printf("Error unmarshaling EPG response for channel %d, offset %d: %v", channel.ChannelID, offset, err)
 				// Print response body for debugging
 				utils.Log.Printf("Response body: %s", resp.Body())
 				continue
