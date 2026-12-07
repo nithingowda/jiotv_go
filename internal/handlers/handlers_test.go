@@ -3,6 +3,8 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -462,22 +464,22 @@ func TestFaviconHandler(t *testing.T) {
 }
 
 func TestPlaylistHandler(t *testing.T) {
-	type args struct {
-		c *fiber.Ctx
+	app := fiber.New()
+	app.Get("/playlist.m3u", PlaylistHandler)
+	resp, err := app.Test(httptest.NewRequest("GET", "/playlist.m3u?catchup-format=start&l=English%26Hindi&q=high", nil))
+	if err != nil {
+		t.Fatal(err)
 	}
-	tests := []struct {
-		name    string
-		args    args
-		wantErr bool
-	}{
-		// No test cases - complex handler function
+	defer resp.Body.Close()
+	location, err := url.Parse(resp.Header.Get("Location"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := PlaylistHandler(tt.args.c); (err != nil) != tt.wantErr {
-				t.Errorf("PlaylistHandler() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
+	query := location.Query()
+	if resp.StatusCode != fiber.StatusMovedPermanently || location.Path != "/channels" ||
+		query.Get("type") != "m3u" || query.Get("catchup-format") != "start" ||
+		query.Get("l") != "English&Hindi" || query.Get("q") != "high" {
+		t.Fatalf("unexpected playlist redirect: %d %s", resp.StatusCode, location)
 	}
 }
 
@@ -979,9 +981,23 @@ func TestIPTVCatchupPlaylist(t *testing.T) {
 		{ID: "999991", IsCatchupAvailable: true},
 		{ID: "999992"},
 	}
-	playlist := GenerateM3UPlaylist(channels, "", "", "", "", "", "")
-	if strings.Count(playlist, "catchup-source=") != 1 {
-		t.Fatalf("unexpected archive metadata: %s", playlist)
+	const host = "http://pi:5001"
+	for _, tc := range []struct {
+		format string
+		token  string
+	}{
+		{"", "{utc}"},
+		{"start", "${start}"},
+		{"unknown", "{utc}"},
+	} {
+		playlist := generateM3UPlaylist(channels, host, "", "", "", "", "", tc.format)
+		if !strings.Contains(playlist, `x-tvg-url="http://pi:5001/epg.xml.gz" url-tvg="http://pi:5001/epg.xml.gz"`) {
+			t.Fatalf("missing EPG metadata: %s", playlist)
+		}
+		tags := `catchup="default" catchup-days="7" timeshift="7" catchup-source="http://pi:5001/catchup/iptv/999991.m3u8?utc=` + tc.token + `"`
+		if strings.Count(playlist, "catchup-source=") != 1 || !strings.Contains(playlist, tags) {
+			t.Fatalf("unexpected archive metadata for %q: %s", tc.format, playlist)
+		}
 	}
 }
 

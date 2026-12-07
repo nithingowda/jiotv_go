@@ -101,7 +101,7 @@ Take advantage of JioTV Go's Electronic Program Guide to enrich your IPTV setup.
       http://localhost:5001/epg.xml.gz
       ```
 
-   EPG updates every 24 hours, providing program information for a 2-day duration.
+   The EPG updates daily and includes today and tomorrow, plus up to seven previous days for catch-up channels.
 
 3. **Disable EPG:**
    - If you have enabled EPG via configuration, set the `epg` config value to `false`. 
@@ -129,9 +129,13 @@ If your internet speed is low, you can use the `medium` or `low` quality.
 
 ## Catchup
 
-Please note that JioTV Go currently does not support catch-up functionality. If you possess the expertise to implement this feature, we welcome your contribution! Open a pull request, and we appreciate your valuable input.
+Eligible channels advertise a seven-day archive in the M3U playlist. Import the playlist and its XMLTV guide, then open a past programme from the player’s guide. Replace `localhost` with your JioTV Go server address when the player runs on another device.
 
-Enjoy the seamless integration of JioTV Go into your IPTV setup. For any queries or assistance, refer to our user-friendly documentation or connect with our community on [Telegram](/#community). Happy streaming!
-With DRM enabled, Widevine channels advertise a DASH catch-up URL. The archive
-manifest supplies the selected programme's Widevine licence endpoint. Refresh
-the playlist and EPG in TiviMate after updating the server on port 5001.
+| Player format | Playlist URL |
+| --- | --- |
+| Default, for TiviMate and clients that use `{utc}`, such as Kodi IPTV Simple | `http://localhost:5001/playlist.m3u` |
+| Clients that require the `${start}` timestamp macro | `http://localhost:5001/playlist.m3u?catchup-format=start` |
+
+If the app asks for a separate guide URL, enter `http://localhost:5001/epg.xml.gz`. Enable catch-up and past EPG data in the player if it has those settings. Refresh both the playlist and the guide after updating the server.
+
+With DRM enabled, eligible Widevine channels advertise a DASH archive. The archive manifest supplies the selected programme’s Widevine licence endpoint. The player needs support for Widevine DASH catch-up to play those channels.

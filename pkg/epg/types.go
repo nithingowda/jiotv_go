@@ -66,9 +66,10 @@ type EPG struct {
 
 // ChannelObject represents Individual channel detail from JioTV API response
 type ChannelObject struct {
-	ChannelID   int    `json:"channel_id"`   // Channel ID
-	ChannelName string `json:"channel_name"` // Channel name
-	LogoURL     string `json:"logoUrl"`      // Channel logo URL
+	ChannelID          int    `json:"channel_id"`   // Channel ID
+	ChannelName        string `json:"channel_name"` // Channel name
+	LogoURL            string `json:"logoUrl"`       // Channel logo URL
+	IsCatchupAvailable bool   `json:"isCatchupAvailable"`
 }
 
 // ChannelsResponse represents Channel details from JioTV API response

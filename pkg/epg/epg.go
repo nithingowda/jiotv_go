@@ -134,7 +134,7 @@ func genXML() ([]byte, error) {
 	var programmesMu sync.Mutex
 
 	// Define a worker function for fetching EPG data
-	fetchEPG := func(channel Channel, bar *progressbar.ProgressBar) {
+	fetchEPG := func(channel ChannelObject, bar *progressbar.ProgressBar) {
 		var channelProgrammes []Programme
 		req := fasthttp.AcquireRequest()
 		req.Header.SetUserAgent(headers.UserAgentOkHttp)
@@ -142,8 +142,12 @@ func genXML() ([]byte, error) {
 
 		resp := fasthttp.AcquireResponse()
 
-		for offset := 0; offset < 2; offset++ {
-			reqUrl := fmt.Sprintf(EPG_URL, offset, channel.ID)
+		firstOffset := 0
+		if channel.IsCatchupAvailable {
+			firstOffset = -7
+		}
+		for offset := firstOffset; offset < 2; offset++ {
+			reqUrl := fmt.Sprintf(EPG_URL, offset, channel.ChannelID)
 			req.SetRequestURI(reqUrl)
 
 			if err := client.Do(req, resp); err != nil {
@@ -168,7 +172,7 @@ func genXML() ([]byte, error) {
 			for _, programme := range epgResponse.EPG {
 				startTime := formatTime(time.UnixMilli(programme.StartEpoch))
 				endTime := formatTime(time.UnixMilli(programme.EndEpoch))
-				channelProgrammes = append(channelProgrammes, NewProgramme(channel.ID, startTime, endTime, programme.Title, programme.Description, programme.ShowCategory, programme.Poster))
+				channelProgrammes = append(channelProgrammes, NewProgramme(channel.ChannelID, startTime, endTime, programme.Title, programme.Description, programme.ShowCategory, programme.Poster))
 			}
 		}
 		programmesMu.Lock()
@@ -203,7 +207,7 @@ func genXML() ([]byte, error) {
 	utils.Log.Println("Fetched", len(channels), "channels")
 	// Use a worker pool to fetch EPG data concurrently
 	const numWorkers = 20 // Adjust the number of workers based on your needs
-	channelQueue := make(chan Channel, len(channels))
+	channelQueue := make(chan ChannelObject, len(channels))
 	var wg sync.WaitGroup
 
 	// Create a progress bar
@@ -221,7 +225,7 @@ func genXML() ([]byte, error) {
 		}()
 	}
 	// Queue channels for processing
-	for _, channel := range channels {
+	for _, channel := range channelsResponse.Channels {
 		channelQueue <- channel
 	}
 	close(channelQueue)
