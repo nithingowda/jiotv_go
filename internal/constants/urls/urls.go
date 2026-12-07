@@ -35,6 +35,9 @@ const (
 	// Image base path for premium catalog artwork returned as relative paths
 	ImageBaseURL = "https://img.media.jio.com/"
 
+	// Channel artwork on the JioTV CDN
+	ChannelLogoURL = "https://jiotv.catchup.cdn.jio.com/dare_images/images/"
+
 	// EPG URLs
 	EPGURL            = "https://jiotv.data.cdn.jio.com/apis/v1.3/getepg/get?offset=%d&channel_id=%d"
 	EPGPosterURL      = "https://jiotv.catchup.cdn.jio.com/dare_images/shows"

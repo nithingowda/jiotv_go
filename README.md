@@ -13,7 +13,7 @@ We have video tutorials for [Windows](https://youtu.be/BnNTYTSvVBc), and [Androi
 - 📺 Stream Live TV channels, just like in the JioTV Android app.
 - 🎬 M3U playlist support for IPTV, with seven-day catch-up on eligible channels whether DRM is enabled or disabled.
 - 🌐 Web interface for watching Live TV.
-- 📅 EPG (Electronic Program Guide) support in compressed GZipped XML or JSON format.
+- 📅 EPG (Electronic Program Guide) support in compressed GZipped XML or JSON format. The XMLTV guide (`/epg.xml.gz`) includes channel logos where JioTV supplies them.
 - 🎥 Quality selection (Low, Medium, High) supported.
 - ⚙️ Configurable port and host.
 - 🔐 Authentication using Jio number with OTP.

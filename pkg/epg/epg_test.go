@@ -1,9 +1,41 @@
 package epg
 
 import (
+	"encoding/json"
+	"encoding/xml"
 	"testing"
 	"time"
 )
+
+func TestChannelLogoXML(t *testing.T) {
+	var response ChannelsResponse
+	err := json.Unmarshal([]byte(`{"result":[
+		{"channel_id":144,"channel_name":"Colors HD","logoUrl":"colors.png"},
+		{"channel_id":619,"channel_name":"TV9 Kannada","logoUrl":"https://example.com/logo.png?v=1&size=2"},
+		{"channel_id":713,"channel_name":"DD Chandana","logoUrl":" "}
+	]}`), &response)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var guide EPG
+	for _, channel := range response.Channels {
+		guide.Channel = append(guide.Channel, channel.xmltvChannel())
+	}
+	data, err := xml.Marshal(guide)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := `<tv version="" encoding="">` +
+		`<channel id="144"><display-name>Colors HD</display-name><icon src="https://jiotv.catchup.cdn.jio.com/dare_images/images/colors.png"></icon></channel>` +
+		`<channel id="619"><display-name>TV9 Kannada</display-name><icon src="https://example.com/logo.png?v=1&amp;size=2"></icon></channel>` +
+		`<channel id="713"><display-name>DD Chandana</display-name></channel>` +
+		`</tv>`
+	if string(data) != want {
+		t.Errorf("XMLTV output = %s, want %s", data, want)
+	}
+}
 
 func TestInit(t *testing.T) {
 

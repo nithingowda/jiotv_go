@@ -9,6 +9,7 @@ import (
 	"math/big"
 
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -123,6 +124,23 @@ func NewProgramme(channelID int, start, stop, title, desc, category, iconSrc str
 	}
 }
 
+// xmltvChannel converts the channel metadata to an XMLTV channel entry.
+func (channel ChannelObject) xmltvChannel() Channel {
+	entry := Channel{
+		ID:      channel.ChannelID,
+		Display: channel.ChannelName,
+	}
+	logo := strings.TrimSpace(channel.LogoURL)
+	if logo == "" {
+		return entry
+	}
+	if !strings.HasPrefix(logo, "https://") && !strings.HasPrefix(logo, "http://") {
+		logo = urls.ChannelLogoURL + strings.TrimLeft(logo, "/")
+	}
+	entry.Icon = &Icon{Src: logo}
+	return entry
+}
+
 // genXML generates XML EPG from JioTV API and returns it as a byte slice.
 func genXML() ([]byte, error) {
 	// Create a reusable fasthttp client with common headers
@@ -195,10 +213,7 @@ func genXML() ([]byte, error) {
 	}
 
 	for _, channel := range channelsResponse.Channels {
-		channels = append(channels, Channel{
-			ID:      channel.ChannelID,
-			Display: channel.ChannelName,
-		})
+		channels = append(channels, channel.xmltvChannel())
 	}
 	utils.Log.Println("Fetched", len(channels), "channels")
 	// Use a worker pool to fetch EPG data concurrently
