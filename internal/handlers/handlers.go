@@ -1350,7 +1350,7 @@ func PlaylistHandler(c *fiber.Ctx) error {
 
 // ImageHandler loads image from JioTV server
 func ImageHandler(c *fiber.Ctx) error {
-	url := "https://jiotv.catchup.cdn.jio.com/dare_images/images/" + c.Params("file")
+	url := urls.ChannelLogoURL + c.Params("file")
 	return internalUtils.ProxyRequest(c, url, TV.Client, REQUEST_USER_AGENT)
 }
 

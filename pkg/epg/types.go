@@ -11,9 +11,10 @@ type Channel struct {
 	XMLName xml.Name `xml:"channel"`      // XML tag name
 	ID      int      `xml:"id,attr"`      // ID is attribute of channel tag
 	Display string   `xml:"display-name"` // Display name of the channel
+	Icon    *Icon    `xml:"icon,omitempty"`
 }
 
-// Icon XML tag for Programme XML tag in EPG
+// Icon represents channel logos and programme artwork in the EPG.
 type Icon struct {
 	XMLName xml.Name `xml:"icon"`     // XML tag name
 	Src     string   `xml:"src,attr"` // Src is attribute of the icon tag
