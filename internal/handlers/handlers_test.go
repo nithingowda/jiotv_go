@@ -466,7 +466,7 @@ func TestFaviconHandler(t *testing.T) {
 func TestPlaylistHandler(t *testing.T) {
 	app := fiber.New()
 	app.Get("/playlist.m3u", PlaylistHandler)
-	resp, err := app.Test(httptest.NewRequest("GET", "/playlist.m3u?catchup-format=start&l=English%26Hindi&q=high", nil))
+	resp, err := app.Test(httptest.NewRequest("GET", "/playlist.m3u?l=English%26Hindi&q=high", nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -477,7 +477,7 @@ func TestPlaylistHandler(t *testing.T) {
 	}
 	query := location.Query()
 	if resp.StatusCode != fiber.StatusMovedPermanently || location.Path != "/channels" ||
-		query.Get("type") != "m3u" || query.Get("catchup-format") != "start" ||
+		query.Get("type") != "m3u" ||
 		query.Get("l") != "English&Hindi" || query.Get("q") != "high" {
 		t.Fatalf("unexpected playlist redirect: %d %s", resp.StatusCode, location)
 	}
@@ -982,22 +982,13 @@ func TestIPTVCatchupPlaylist(t *testing.T) {
 		{ID: "999992"},
 	}
 	const host = "http://pi:5001"
-	for _, tc := range []struct {
-		format string
-		token  string
-	}{
-		{"", "{utc}"},
-		{"start", "${start}"},
-		{"unknown", "{utc}"},
-	} {
-		playlist := generateM3UPlaylist(channels, host, "", "", "", "", "", tc.format)
-		if !strings.Contains(playlist, `x-tvg-url="http://pi:5001/epg.xml.gz" url-tvg="http://pi:5001/epg.xml.gz"`) {
-			t.Fatalf("missing EPG metadata: %s", playlist)
-		}
-		tags := `catchup="default" catchup-days="7" timeshift="7" catchup-source="http://pi:5001/catchup/iptv/999991.m3u8?utc=` + tc.token + `"`
-		if strings.Count(playlist, "catchup-source=") != 1 || !strings.Contains(playlist, tags) {
-			t.Fatalf("unexpected archive metadata for %q: %s", tc.format, playlist)
-		}
+	playlist := GenerateM3UPlaylist(channels, host, "", "", "", "", "")
+	if !strings.Contains(playlist, `x-tvg-url="http://pi:5001/epg.xml.gz" url-tvg="http://pi:5001/epg.xml.gz"`) {
+		t.Fatalf("missing EPG metadata: %s", playlist)
+	}
+	const tags = `catchup="default" catchup-days="7" timeshift="7" catchup-source="http://pi:5001/catchup/iptv/999991.m3u8?utc={utc}"`
+	if strings.Count(playlist, "catchup-source=") != 1 || !strings.Contains(playlist, tags) {
+		t.Fatalf("unexpected archive metadata: %s", playlist)
 	}
 }
 

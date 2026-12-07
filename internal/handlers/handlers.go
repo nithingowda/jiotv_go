@@ -1113,7 +1113,7 @@ func ChannelsHandler(c *fiber.Ctx) error {
 	// Check if the query parameter "type" is set to "m3u"
 	if c.Query("type") == "m3u" {
 		// Create an M3U playlist
-		m3uContent := generateM3UPlaylist(apiResponse.Result, hostURL, quality, splitCategory, languages, skipGenres, subFilter, c.Query("catchup-format"))
+		m3uContent := GenerateM3UPlaylist(apiResponse.Result, hostURL, quality, splitCategory, languages, skipGenres, subFilter)
 
 		// Set the Content-Disposition header for file download
 		c.Set("Content-Disposition", "attachment; filename=jiotv_playlist.m3u")
@@ -1341,7 +1341,7 @@ func FaviconHandler(c *fiber.Ctx) error {
 // For user convenience, redirect to /channels?type=m3u
 func PlaylistHandler(c *fiber.Ctx) error {
 	query := url.Values{"type": {"m3u"}}
-	for _, name := range []string{"q", "c", "l", "sg", "sub", "catchup-format"} {
+	for _, name := range []string{"q", "c", "l", "sg", "sub"} {
 		if value := c.Query(name); value != "" {
 			query.Set(name, value)
 		}
@@ -1376,17 +1376,9 @@ func DASHTimeHandler(c *fiber.Ctx) error {
 
 // GenerateM3UPlaylist generates an M3U playlist string from a list of channels
 func GenerateM3UPlaylist(channels []television.Channel, hostURL, quality, splitCategory, languages, skipGenres, subFilter string) string {
-	return generateM3UPlaylist(channels, hostURL, quality, splitCategory, languages, skipGenres, subFilter, "")
-}
-
-func generateM3UPlaylist(channels []television.Channel, hostURL, quality, splitCategory, languages, skipGenres, subFilter, catchupFormat string) string {
 	var m3uContent strings.Builder
 	epgURL := hostURL + "/epg.xml.gz"
 	fmt.Fprintf(&m3uContent, "#EXTM3U x-tvg-url=%q url-tvg=%q\n", epgURL, epgURL)
-	startToken := "{utc}"
-	if catchupFormat == "start" {
-		startToken = "${start}"
-	}
 	logoURL := hostURL + "/jtvimage"
 
 	for _, channel := range channels {
@@ -1458,7 +1450,7 @@ func generateM3UPlaylist(channels []television.Channel, hostURL, quality, splitC
 			if kodiProps != "" {
 				ext = ".mpd"
 			}
-			source := hostURL + "/catchup/iptv/" + channel.ID + ext + "?utc=" + startToken
+			source := hostURL + "/catchup/iptv/" + channel.ID + ext + "?utc={utc}"
 			archive = fmt.Sprintf(" catchup=\"default\" catchup-days=\"7\" timeshift=\"7\" catchup-source=%q", source)
 		}
 

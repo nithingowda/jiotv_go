@@ -131,10 +131,7 @@ If your internet speed is low, you can use the `medium` or `low` quality.
 
 Eligible channels advertise a seven-day archive in the M3U playlist. Import the playlist and its XMLTV guide, then open a past programme from the player’s guide. Replace `localhost` with your JioTV Go server address when the player runs on another device.
 
-| Player format | Playlist URL |
-| --- | --- |
-| Default, for TiviMate and clients that use `{utc}`, such as Kodi IPTV Simple | `http://localhost:5001/playlist.m3u` |
-| Clients that require the `${start}` timestamp macro | `http://localhost:5001/playlist.m3u?catchup-format=start` |
+Use the standard playlist URL `http://localhost:5001/playlist.m3u`. It includes catch-up metadata automatically for players that support `catchup-source` with the `{utc}` timestamp placeholder.
 
 If the app asks for a separate guide URL, enter `http://localhost:5001/epg.xml.gz`. Enable catch-up and past EPG data in the player if it has those settings. Refresh both the playlist and the guide after updating the server.
 
