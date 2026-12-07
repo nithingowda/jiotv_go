@@ -9,6 +9,7 @@ import (
 	"math/big"
 
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/jiotv-go/jiotv_go/v3/internal/constants/tasks"
 	"github.com/jiotv-go/jiotv_go/v3/internal/constants/urls"
 	"github.com/jiotv-go/jiotv_go/v3/pkg/scheduler"
+	"github.com/jiotv-go/jiotv_go/v3/pkg/television"
 	"github.com/jiotv-go/jiotv_go/v3/pkg/utils"
 	"github.com/schollz/progressbar/v3"
 	"github.com/valyala/fasthttp"
@@ -125,12 +127,15 @@ func NewProgramme(channelID int, start, stop, title, desc, category, iconSrc str
 }
 
 // xmltvChannel converts the channel metadata to an XMLTV channel entry.
-func (channel ChannelObject) xmltvChannel() Channel {
+func (channel ChannelObject) xmltvChannel(playlistLogos map[string]string) Channel {
 	entry := Channel{
 		ID:      channel.ChannelID,
 		Display: channel.ChannelName,
 	}
 	logo := strings.TrimSpace(channel.LogoURL)
+	if logo == "" {
+		logo = playlistLogos[strconv.Itoa(channel.ChannelID)]
+	}
 	if logo == "" {
 		return entry
 	}
@@ -139,6 +144,22 @@ func (channel ChannelObject) xmltvChannel() Channel {
 	}
 	entry.Icon = &Icon{Src: logo}
 	return entry
+}
+
+// fetchPlaylistLogos uses the same channel catalog as the M3U playlist.
+func fetchPlaylistLogos() map[string]string {
+	catalog, err := television.Channels()
+	if err != nil {
+		utils.Log.Printf("EPG channel logos: could not load playlist catalog: %v", err)
+		return nil
+	}
+	logos := make(map[string]string, len(catalog.Result))
+	for _, channel := range catalog.Result {
+		if logo := strings.TrimSpace(channel.LogoURL); logo != "" && logos[channel.ID] == "" {
+			logos[channel.ID] = logo
+		}
+	}
+	return logos
 }
 
 // genXML generates XML EPG from JioTV API and returns it as a byte slice.
@@ -212,8 +233,15 @@ func genXML() ([]byte, error) {
 		return nil, utils.LogAndReturnError(err, "Failed to parse channels response")
 	}
 
+	var playlistLogos map[string]string
 	for _, channel := range channelsResponse.Channels {
-		channels = append(channels, channel.xmltvChannel())
+		if strings.TrimSpace(channel.LogoURL) == "" {
+			playlistLogos = fetchPlaylistLogos()
+			break
+		}
+	}
+	for _, channel := range channelsResponse.Channels {
+		channels = append(channels, channel.xmltvChannel(playlistLogos))
 	}
 	utils.Log.Println("Fetched", len(channels), "channels")
 	// Use a worker pool to fetch EPG data concurrently
