@@ -1340,13 +1340,12 @@ func FaviconHandler(c *fiber.Ctx) error {
 // PlaylistHandler is the route for generating M3U playlist only
 // For user convenience, redirect to /channels?type=m3u
 func PlaylistHandler(c *fiber.Ctx) error {
-	query := url.Values{"type": {"m3u"}}
-	for _, name := range []string{"q", "c", "l", "sg", "sub"} {
-		if value := c.Query(name); value != "" {
-			query.Set(name, value)
-		}
-	}
-	return c.Redirect("/channels?"+query.Encode(), fiber.StatusMovedPermanently)
+	quality := c.Query("q")
+	splitCategory := c.Query("c")
+	languages := c.Query("l")
+	skipGenres := c.Query("sg")
+	subFilter := c.Query("sub")
+	return c.Redirect("/channels?type=m3u&q="+quality+"&c="+splitCategory+"&l="+languages+"&sg="+skipGenres+"&sub="+subFilter, fiber.StatusMovedPermanently)
 }
 
 // ImageHandler loads image from JioTV server
@@ -1377,8 +1376,9 @@ func DASHTimeHandler(c *fiber.Ctx) error {
 // GenerateM3UPlaylist generates an M3U playlist string from a list of channels
 func GenerateM3UPlaylist(channels []television.Channel, hostURL, quality, splitCategory, languages, skipGenres, subFilter string) string {
 	var m3uContent strings.Builder
-	epgURL := hostURL + "/epg.xml.gz"
-	fmt.Fprintf(&m3uContent, "#EXTM3U x-tvg-url=%q url-tvg=%q\n", epgURL, epgURL)
+	m3uContent.WriteString("#EXTM3U x-tvg-url=\"")
+	m3uContent.WriteString(hostURL)
+	m3uContent.WriteString("/epg.xml.gz\"\n")
 	logoURL := hostURL + "/jtvimage"
 
 	for _, channel := range channels {
@@ -1451,7 +1451,7 @@ func GenerateM3UPlaylist(channels []television.Channel, hostURL, quality, splitC
 				ext = ".mpd"
 			}
 			source := hostURL + "/catchup/iptv/" + channel.ID + ext + "?utc={utc}"
-			archive = fmt.Sprintf(" catchup=\"default\" catchup-days=\"7\" timeshift=\"7\" catchup-source=%q", source)
+			archive = fmt.Sprintf(" catchup=\"default\" catchup-days=\"7\" catchup-source=%q", source)
 		}
 
 		fmt.Fprintf(&m3uContent, "#EXTINF:-1%s tvg-id=%q tvg-name=%q tvg-logo=%q tvg-language=%q tvg-type=%q group-title=%q, %s\n%s%s\n",

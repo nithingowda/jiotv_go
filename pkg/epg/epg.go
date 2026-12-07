@@ -134,7 +134,7 @@ func genXML() ([]byte, error) {
 	var programmesMu sync.Mutex
 
 	// Define a worker function for fetching EPG data
-	fetchEPG := func(channel ChannelObject, bar *progressbar.ProgressBar) {
+	fetchEPG := func(channel Channel, bar *progressbar.ProgressBar) {
 		var channelProgrammes []Programme
 		req := fasthttp.AcquireRequest()
 		req.Header.SetUserAgent(headers.UserAgentOkHttp)
@@ -142,28 +142,24 @@ func genXML() ([]byte, error) {
 
 		resp := fasthttp.AcquireResponse()
 
-		firstOffset := 0
-		if channel.IsCatchupAvailable {
-			firstOffset = -7
-		}
-		for offset := firstOffset; offset < 2; offset++ {
-			reqUrl := fmt.Sprintf(EPG_URL, offset, channel.ChannelID)
+		for offset := 0; offset < 2; offset++ {
+			reqUrl := fmt.Sprintf(EPG_URL, offset, channel.ID)
 			req.SetRequestURI(reqUrl)
 
 			if err := client.Do(req, resp); err != nil {
 				// Handle error
-				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: %v", channel.ChannelID, offset, err)
+				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: %v", channel.ID, offset, err)
 				continue
 			}
 			if status := resp.StatusCode(); status != fasthttp.StatusOK {
-				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: HTTP status %d", channel.ChannelID, offset, status)
+				utils.Log.Printf("Error fetching EPG for channel %d, offset %d: HTTP status %d", channel.ID, offset, status)
 				continue
 			}
 
 			var epgResponse EPGResponse
 			if err := json.Unmarshal(resp.Body(), &epgResponse); err != nil {
 				// Handle error
-				utils.Log.Printf("Error unmarshaling EPG response for channel %d, offset %d: %v", channel.ChannelID, offset, err)
+				utils.Log.Printf("Error unmarshaling EPG response for channel %d, offset %d: %v", channel.ID, offset, err)
 				// Print response body for debugging
 				utils.Log.Printf("Response body: %s", resp.Body())
 				continue
@@ -172,7 +168,7 @@ func genXML() ([]byte, error) {
 			for _, programme := range epgResponse.EPG {
 				startTime := formatTime(time.UnixMilli(programme.StartEpoch))
 				endTime := formatTime(time.UnixMilli(programme.EndEpoch))
-				channelProgrammes = append(channelProgrammes, NewProgramme(channel.ChannelID, startTime, endTime, programme.Title, programme.Description, programme.ShowCategory, programme.Poster))
+				channelProgrammes = append(channelProgrammes, NewProgramme(channel.ID, startTime, endTime, programme.Title, programme.Description, programme.ShowCategory, programme.Poster))
 			}
 		}
 		programmesMu.Lock()
@@ -207,7 +203,7 @@ func genXML() ([]byte, error) {
 	utils.Log.Println("Fetched", len(channels), "channels")
 	// Use a worker pool to fetch EPG data concurrently
 	const numWorkers = 20 // Adjust the number of workers based on your needs
-	channelQueue := make(chan ChannelObject, len(channels))
+	channelQueue := make(chan Channel, len(channels))
 	var wg sync.WaitGroup
 
 	// Create a progress bar
@@ -225,7 +221,7 @@ func genXML() ([]byte, error) {
 		}()
 	}
 	// Queue channels for processing
-	for _, channel := range channelsResponse.Channels {
+	for _, channel := range channels {
 		channelQueue <- channel
 	}
 	close(channelQueue)
