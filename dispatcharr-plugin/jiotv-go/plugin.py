@@ -3,6 +3,7 @@
 import gzip
 import io
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -31,17 +32,12 @@ def _http_url(value):
     return value
 
 
-def _source_urls(settings):
-    base = settings.get("server_url") or ""
-    if base.strip():
-        base = _http_url(base).rstrip("/")
-        if urlsplit(base).query:
-            raise ValueError("Put query parameters in the URL overrides.")
-    playlist = settings.get("playlist_url") or (base and f"{base}/playlist.m3u")
-    epg = settings.get("epg_url") or (base and f"{base}/epg.xml.gz")
-    if not playlist or not epg:
-        raise ValueError("Enter the JioTV-Go server URL or both source URLs.")
-    return _http_url(playlist), _http_url(epg)
+def _source_urls():
+    base = _http_url(os.environ.get("DISPATCHARR_JIOTV_GO_URL", "http://jiotv-go:5001"))
+    if urlsplit(base).query:
+        raise ValueError("The JioTV-Go backend URL cannot contain a query string.")
+    base = base.rstrip("/")
+    return f"{base}/playlist.m3u", f"{base}/epg.xml.gz"
 
 
 def _check_source(url, *, epg=False):
@@ -114,7 +110,7 @@ class Plugin:
         if action not in ("test", "sync"):
             return {"status": "error", "message": "Unknown JioTV-Go action."}
         try:
-            playlist, epg = _source_urls((context or {}).get("settings") or {})
+            playlist, epg = _source_urls()
             _check_source(playlist)
             _check_source(epg, epg=True)
             if action == "sync":
