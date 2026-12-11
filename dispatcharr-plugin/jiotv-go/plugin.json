@@ -1,0 +1,38 @@
+{
+  "name": "JioTV-Go Integration",
+  "version": "0.1.0",
+  "description": "Connect JioTV-Go to Dispatcharr and configure its M3U and XMLTV sources.",
+  "author": "Techiga",
+  "fields": [
+    {
+      "id": "server_url",
+      "label": "JioTV-Go server URL",
+      "type": "string",
+      "help_text": "Use an address reachable from Dispatcharr, such as http://jiotv-go:5001 on a shared Docker network."
+    },
+    {
+      "id": "playlist_url",
+      "label": "Playlist URL override",
+      "type": "string",
+      "help_text": "Optional full URL. Defaults to /playlist.m3u on the JioTV-Go server."
+    },
+    {
+      "id": "epg_url",
+      "label": "XMLTV URL override",
+      "type": "string",
+      "help_text": "Optional full URL. Defaults to /epg.xml.gz on the JioTV-Go server."
+    }
+  ],
+  "actions": [
+    {
+      "id": "test",
+      "label": "Test connection",
+      "button_label": "Test connection"
+    },
+    {
+      "id": "sync",
+      "label": "Set up and refresh sources",
+      "button_label": "Set up and refresh"
+    }
+  ]
+}
