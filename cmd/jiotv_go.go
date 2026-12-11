@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log" // Added import for *log.Logger type
 	"net/http"
+	"strings"
 
 	"github.com/jiotv-go/jiotv_go/v3/internal/config"
 	"github.com/jiotv-go/jiotv_go/v3/internal/constants"
@@ -87,6 +88,12 @@ func JioTVServer(jiotvServerConfig JioTVServerConfig) error {
 	app.Use(middleware.CORS())
 
 	app.Use(logger.New(logger.Config{
+		Next: func(c *fiber.Ctx) bool {
+			path := strings.TrimSuffix(strings.ToLower(c.Path()), "/")
+			return path == "/player_api.php" || path == "/xmltv.php" ||
+				strings.HasPrefix(path, "/timeshift/") ||
+				(strings.HasPrefix(path, "/live/") && strings.Count(path, "/") >= 4)
+		},
 		TimeZone: "Asia/Kolkata",
 		Format:   "[${time}] ${status} - ${latency} ${method} ${path} Params:[${queryParams}] ${error}\n",
 		Output:   utils.Log.Writer(),
@@ -103,8 +110,17 @@ func JioTVServer(jiotvServerConfig JioTVServerConfig) error {
 
 	// Initialize the television object
 	handlers.Init()
+	if err := handlers.InitializeIPTVSettings(); err != nil {
+		return err
+	}
 
 	app.Get("/", handlers.IndexHandler)
+	app.Get("/settings", handlers.SettingsAdmin, handlers.IPTVSettingsPage)
+	app.Post("/settings", handlers.SettingsAdmin, handlers.UpdateIPTVSettings)
+	app.Get("/player_api.php", handlers.XtreamAPI)
+	app.Get("/xmltv.php", handlers.XtreamXMLTV)
+	app.Get("/live/:username/:password/:stream", handlers.XtreamPlaybackAuth, handlers.XtreamLive)
+	app.Get("/timeshift/:username/:password/:duration/:start/:stream", handlers.XtreamPlaybackAuth, handlers.XtreamCatchup)
 	app.Post("/login/sendOTP", handlers.LoginSendOTPHandler)
 	app.Post("/login/verifyOTP", handlers.LoginVerifyOTPHandler)
 	app.Get("/logout", handlers.LogoutHandler)

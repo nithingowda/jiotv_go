@@ -119,7 +119,7 @@ func Init() {
 		utils.Log.Println("TS Handler disabled!. All TS video requests will be served directly from JioTV servers.")
 	}
 	if !EnableDRM {
-		utils.Log.Println("If you're not using IPTV Client. We strongly recommend enabling DRM for accessing channels without any issues! Either enable by setting environment variable JIOTV_DRM=true or by setting DRM: true in config. For more info Read https://telegram.me/jiotv_go/128")
+		utils.Log.Println("DRM is disabled in the startup configuration. Playback preferences can be managed under /settings.")
 	} else {
 		utils.Log.Printf("Successfully loaded %d DRM channels", len(drmList))
 	}
@@ -583,6 +583,10 @@ func LiveHandler(c *fiber.Ctx) error {
 	id := c.Params("id")
 	// remove suffix .m3u8 if exists
 	id = strings.Replace(id, ".m3u8", "", 1)
+	return serveLiveHLS(c, id)
+}
+
+func serveLiveHLS(c *fiber.Ctx, id string) error {
 
 	// Check if this is a custom channel - serve directly for custom channels
 	if isCustomChannel(id) {
@@ -1083,7 +1087,7 @@ func RenderTSHandler(c *fiber.Ctx) error {
 
 func setChannelPlaybackURLs(channels []television.Channel, hostURL string) {
 	for i := range channels {
-		if EnableDRM && utils.ContainsString(channels[i].ID, drmList) {
+		if drmEnabled() && utils.ContainsString(channels[i].ID, drmList) {
 			channels[i].URL = fmt.Sprintf("%s/live/mpd/%s", hostURL, channels[i].ID)
 			channels[i].KeyURL = fmt.Sprintf("%s/live/key/%s", hostURL, channels[i].ID)
 			continue
@@ -1097,6 +1101,9 @@ func setChannelPlaybackURLs(channels []television.Channel, hostURL string) {
 // ChannelsHandler fetch all channels from JioTV API
 // Also to generate M3U playlist
 func ChannelsHandler(c *fiber.Ctx) error {
+	if c.Query("type") == "m3u" && !m3uEnabled() {
+		return fiber.ErrNotFound
+	}
 
 	quality := strings.TrimSpace(c.Query("q"))
 	splitCategory := strings.TrimSpace(c.Query("c"))
@@ -1296,7 +1303,7 @@ func PlayHandler(c *fiber.Ctx) error {
 	}
 
 	var player_url string
-	if EnableDRM {
+	if drmEnabled() {
 		// Sony channels should always use DRM player for consistency
 		// This avoids routing issues and 403 errors from mixed player usage
 		// While SONY_LIST was deprecated and its contents merged with drmList,
@@ -1340,6 +1347,9 @@ func FaviconHandler(c *fiber.Ctx) error {
 // PlaylistHandler is the route for generating M3U playlist only
 // For user convenience, redirect to /channels?type=m3u
 func PlaylistHandler(c *fiber.Ctx) error {
+	if !m3uEnabled() {
+		return fiber.ErrNotFound
+	}
 	quality := c.Query("q")
 	splitCategory := c.Query("c")
 	languages := c.Query("l")
@@ -1404,7 +1414,7 @@ func GenerateM3UPlaylist(channels []television.Channel, hostURL, quality, splitC
 		var channelURL string
 		var kodiProps string
 
-		if EnableDRM && utils.ContainsString(channel.ID, drmList) {
+		if drmEnabled() && utils.ContainsString(channel.ID, drmList) {
 			if quality != "" {
 				channelURL = fmt.Sprintf("%s/live/mpd/%s?q=%s", hostURL, channel.ID, quality)
 			} else {

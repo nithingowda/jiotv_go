@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · JioTV Go</title>
+  <link rel="stylesheet" href="/static/internal/tailwind.css">
+  <style>
+    body { min-height: 100vh; padding: 1.25rem; }
+    main { width: min(100%, 38rem); margin: auto; }
+    h1 { font-size: 2rem; font-weight: 700; margin: 1rem 0; }
+    h2 { font-size: 1.25rem; font-weight: 600; }
+    section { border: 1px solid currentColor; border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    label { display: block; margin-block: .75rem; }
+    input:not([type=checkbox]) { display: block; width: 100%; }
+    li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-block: .5rem; overflow-wrap: anywhere; }
+    .help { margin-block: .5rem; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="btn btn-ghost" href="/">← JioTV Go</a>
+  <h1>Settings</h1>
+  {{ if .Saved }}<p role="status">Settings saved.</p>{{ end }}
+  <section>
+    <h2>Playback and IPTV</h2>
+    <form method="post" action="/settings">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}">
+      <input type="hidden" name="action" value="save">
+      <label><input class="checkbox" type="checkbox" name="drm" {{ if .DRM }}checked{{ end }}> Enable DRM for compatible playback</label>
+      <label><input class="checkbox" type="checkbox" name="m3u" {{ if .M3U }}checked{{ end }}> Enable M3U export</label>
+      <label><input class="checkbox" type="checkbox" name="xtream" {{ if .Xtream }}checked{{ end }}> Enable Xtream Codes</label>
+      <label><input class="checkbox" type="checkbox" name="catchup" {{ if .Catchup }}checked{{ end }}> Enable Xtream catch-up</label>
+      <p class="help">Xtream Codes uses HLS. For channels that require Widevine, use web playback or a compatible M3U client.</p>
+      <button class="btn btn-primary" type="submit">Save settings</button>
+    </form>
+  </section>
+  <section>
+    <h2>IPTV accounts</h2>
+    <p class="help">In your IPTV player, select Xtream Codes and use this server address with an IPTV account.</p>
+    <p><code>{{ .Server }}</code></p>
+    <ul>
+      {{ range .Usernames }}
+      <li>
+        <span>{{ . }}</span>
+        <form method="post" action="/settings">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="username" value="{{ . }}">
+          <button class="btn btn-ghost" type="submit" aria-label="Remove {{ . }}">Remove</button>
+        </form>
+      </li>
+      {{ else }}
+      <li>No IPTV accounts yet.</li>
+      {{ end }}
+    </ul>
+    <form method="post" action="/settings">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}">
+      <input type="hidden" name="action" value="account">
+      <label>Username
+        <input class="input" name="username" autocomplete="off" required maxlength="48" pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]{0,47}">
+      </label>
+      <label>Password
+        <input class="input" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="72" pattern="[A-Za-z0-9_.~\-]{12,72}" aria-describedby="password-help">
+      </label>
+      <p class="help" id="password-help">Use 12 to 72 characters. Letters, digits, periods, underscores, tildes, and hyphens are allowed. Enter an existing username to change its password.</p>
+      <button class="btn btn-primary" type="submit">Save account</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

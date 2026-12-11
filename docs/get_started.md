@@ -105,7 +105,7 @@ Make sure you have [Docker](https://docs.docker.com/get-docker/) installed on yo
 For single command setup, run:
 
 ```sh
-docker run -p 5001:5001 -e TZ=Asia/Kolkata -e JIOTV_DRM=true -e JIOTV_PATH_PREFIX=/app/.jiotv_go -v jiotv_go:/app/.jiotv_go ghcr.io/jiotv-go/jiotv_go
+docker run -p 5001:5001 -e TZ=Asia/Kolkata -e JIOTV_PATH_PREFIX=/app/.jiotv_go -v jiotv_go:/app/.jiotv_go ghcr.io/jiotv-go/jiotv_go
 ```
 
 If you prefer docker-compose, create a `docker-compose.yml` file with the following content:
@@ -121,9 +121,6 @@ services:
     environment:
       - JIOTV_PATH_PREFIX=/app/.jiotv_go
       - TZ=Asia/Kolkata
-      # Below is optional, but we strongly recommend setting it to true.
-      # Read https://t.me/jiotv_go/128 and https://jiotv_go.rabil.me/drm.html for more information.
-      - JIOTV_DRM=true
       # Read https://jiotv_go.rabil.me/config.html to know all configuration options.
 
 volumes:
@@ -139,6 +136,20 @@ docker-compose up -d
 Open your web browser and visit [http://localhost:5001/](http://localhost:5001/).
 
 If you're impatient for new features, to get unstable build, use the `ghcr.io/jiotv-go/jiotv_go:develop` image.
+
+### Web settings and IPTV accounts
+
+Open **Settings** from the home page and sign in as `admin`. The server generates the administrator password in the `AdminPassword` field of `iptv-settings.json` under `JIOTV_PATH_PREFIX` on first launch. Read it from the server or, for the Compose example above, run:
+
+```sh
+docker compose exec jiotv_go cat /app/.jiotv_go/iptv-settings.json
+```
+
+Keep that file private and preserve the data volume across container updates. Settings apply immediately and survive restarts. The first launch uses the configured DRM value. Subsequent launches use the saved web preference, so Docker does not need a `JIOTV_DRM` entry.
+
+Enable **Xtream Codes**, create an IPTV account, and enter your JioTV Go server URL and that account's credentials in your IPTV player. JioTV login still happens through the web UI. Xtream playback uses HLS, and catch-up is available for eligible channels when enabled. For the full XMLTV feed, generate the EPG or use the existing `JIOTV_EPG=true` option.
+
+Turn off **M3U export** to disable `/playlist.m3u` and `/channels?type=m3u`. This controls playlist downloads. Access to existing web playback and channel routes follows the server's existing access rules. Use HTTPS, and configure your reverse proxy to omit credentials from Xtream request logs.
 
 ### Using CLI Options with Docker
 

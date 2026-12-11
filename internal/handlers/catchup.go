@@ -127,12 +127,15 @@ func CatchupHandler(c *fiber.Ctx) error {
 
 // IPTVCatchupHandler resolves the guide time sent by an IPTV player to Jio's programme.
 func IPTVCatchupHandler(c *fiber.Ctx) error {
-	archive := c.Params("id")
+	return serveIPTVCatchup(c, c.Params("id"), c.Query("utc"), 0)
+}
+
+func serveIPTVCatchup(c *fiber.Ctx, archive, timestamp string, durationMinutes int) error {
 	id := strings.TrimSuffix(strings.TrimSuffix(archive, ".mpd"), ".m3u8")
 	if _, err := strconv.ParseUint(id, 10, 64); err != nil {
 		return fiber.NewError(400, "Invalid channel ID")
 	}
-	utc, err := strconv.ParseInt(c.Query("utc"), 10, 64)
+	utc, err := strconv.ParseInt(timestamp, 10, 64)
 	now := time.Now().Unix()
 	if err != nil || utc <= 0 || utc > now || utc < now-7*86400 {
 		return fiber.NewError(400, "Invalid catch-up time")
@@ -156,6 +159,9 @@ func IPTVCatchupHandler(c *fiber.Ctx) error {
 				end *= 1000
 			}
 			if start > 0 && start/1000 <= utc && utc < end/1000 && srno != "" {
+				if durationMinutes > 0 {
+					end = min(end, (utc+int64(durationMinutes)*60)*1000)
+				}
 				return c.Redirect(fmt.Sprintf("/catchup/stream/%s?start=%d&end=%d&srno=%s",
 					archive, max(start, utc*1000), end, url.QueryEscape(srno)), fiber.StatusTemporaryRedirect)
 			}

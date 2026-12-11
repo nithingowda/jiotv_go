@@ -50,7 +50,7 @@ Simply put, the logout feature allows you to log out of your JioTV account in th
 
 | Purpose | Config Value | Environment Variable | Default |
 | ----- | ------------ | -------------------- | ------- |
-| Enable or disable DRM. | `drm` | `JIOTV_DRM` | `true` |
+| Set the initial DRM preference. Saved web settings take precedence after first launch. | `drm` | `JIOTV_DRM` | `true` |
 
 DRM is a method of restricting access to copyrighted data. The latest version of JioTV App uses DRM.
 
