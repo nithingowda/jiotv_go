@@ -19,7 +19,7 @@
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <a href="/" class="btn btn-ghost rounded-xl">Back to channels</a>
+          <a href="/#ott" class="btn btn-ghost rounded-xl">Back to OTT Apps</a>
           {{if .ProviderURL}}
           <a href="{{.ProviderURL}}" target="_blank" rel="noopener noreferrer" class="btn btn-outline rounded-xl">Open provider site</a>
           {{end}}
@@ -30,9 +30,16 @@
       {{end}}
 
       {{if .Items}}
+      <label class="flex items-center gap-2 mb-4">
+        <input type="checkbox" class="checkbox" data-live-only /> Live TV only
+      </label>
+      <input type="search" class="input input-bordered w-full mb-4" aria-label="Search titles" placeholder="Search titles" data-ott-search />
+      <p role="status" data-ott-empty hidden>No matching titles.</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {{range $item := .Items}}
         <a
+          data-ott-entry
+          {{if and (eq $item.StreamType "provider") $item.ChannelID (not $item.ContentID)}}data-live-channel{{end}}
           href="/premium/providers/{{$.ProviderID}}/play?streamType={{$item.StreamType}}{{if $item.ChannelID}}&channelId={{$item.ChannelID}}{{end}}{{if $item.ContentID}}&contentId={{$item.ContentID}}{{end}}{{if $item.SubCategoryID}}&subCategoryId={{$item.SubCategoryID}}{{end}}"
           class="card relative border border-primary shadow-lg hover:shadow-xl hover:bg-base-300 transition-all duration-200 ease-in-out scale-100 hover:scale-105"
         >
@@ -62,6 +69,7 @@
       {{end}}
     </div>
 
+    <script src="/static/internal/ott.js"></script>
     {{ template "footer" . }}
   </body>
 </html>

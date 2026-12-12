@@ -10,30 +10,35 @@
 
   <body class="flex flex-col min-h-screen">
     {{ template "navbar" . }}
-    {{if .PremiumProviders}}
-    <div class="container mx-auto p-4">
-      <h2 class="text-2xl font-bold mb-2">Premium providers</h2>
-      <p class="text-sm text-gray-500 mb-3">Detected from your active Jio plans.</p>
-      <div class="flex flex-wrap gap-2">
+    <nav aria-label="Browse" class="container mx-auto flex gap-2 p-4">
+      <a class="btn rounded-xl" href="#live">Live TV</a>
+      <a class="btn rounded-xl" href="#ott">OTT Apps</a>
+    </nav>
+    <section id="ott-panel" class="container mx-auto p-4 flex-grow" aria-labelledby="ott-heading">
+      <h1 id="ott-heading" class="text-2xl font-bold mb-2">OTT Apps</h1>
+      {{if .PremiumProviders}}
+      <p class="text-sm mb-3">Included in your active Jio plans</p>
+      <input type="search" class="input input-bordered w-full mb-4" aria-label="Search OTT apps" placeholder="Search OTT apps" data-ott-search />
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {{range $provider := .PremiumProviders}}
-        {{if $provider.ProviderID}}
-        <a href="/premium/providers/{{$provider.ProviderID}}/watch" class="btn btn-outline btn-primary rounded-xl">
-          {{$provider.Name}}
+        <a data-ott-entry class="flex flex-col justify-center items-center gap-2 text-center border border-primary rounded-xl p-4 hover:bg-base-300"
+          {{if $provider.ProviderID}}href="/premium/providers/{{$provider.ProviderID}}/watch"
+          {{else if $provider.URL}}href="{{$provider.URL}}" target="_blank" rel="noopener noreferrer"
+          {{else}}href="/premium/providers/{{$provider.ID}}/watch"{{end}}>
+          <strong class="break-words w-full">{{$provider.Name}}</strong>
+          <span class="text-xs">{{if and (not $provider.ProviderID) $provider.URL}}Open website ↗{{else}}Browse titles →{{end}}</span>
         </a>
-        {{else if $provider.URL}}
-        <a href="{{$provider.URL}}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-primary rounded-xl">
-          {{$provider.Name}}
-        </a>
-        {{else}}
-        <a href="/premium/providers/{{$provider.ID}}/watch" class="btn btn-outline btn-primary rounded-xl">
-          {{$provider.Name}}
-        </a>
-        {{end}}
         {{end}}
       </div>
-    </div>
-    {{end}}
-    <div class="container mx-auto flex-grow">{{ template "channel_list" . }}</div>
+      <p role="status" data-ott-empty hidden>No matching apps.</p>
+      {{else if .IsNotLoggedIn}}
+      <p>Sign in to JioTV to see the apps included in your plan.</p>
+      {{else}}
+      <p>No apps loaded. Check your active Jio plan or <a class="link" href="/#ott" onclick="location.reload()">try again</a>.</p>
+      {{end}}
+    </section>
+    <div id="live-panel" class="container mx-auto flex-grow">{{ template "channel_list" . }}</div>
+    <script src="/static/internal/ott.js"></script>
     {{ template "login_dialog" . }}
     <script src="/static/internal/utils.js"></script>
     <script src="/static/internal/index.js"></script>

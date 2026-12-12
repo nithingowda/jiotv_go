@@ -266,3 +266,16 @@ jiotv_go background start --config config.toml --args "--port 8080"
 For any issues or feature requests, please check the [GitHub repository](https://github.com/jiotv-go/jiotv_go) or create a new issue.
 
 **Note:** Ensure that you have the necessary permissions and follow the terms of service when using JioTV Go.
+
+## OTT Apps
+
+Sign in and select **OTT Apps** beside **Live TV**, or open `/#ott`.
+Search the apps returned by your Jio plan. **Browse titles** opens a
+provider catalogue where you can search the loaded titles and select one
+for playback. **Open website** opens an external provider in a new tab.
+Availability and playback depend on your subscription and browser support.
+
+Select **Live TV only** to narrow the catalogue to channel-only entries.
+Items with a content ID remain in the full list because the provider
+playback route can also serve on-demand titles. The filter cannot add
+channels missing from the Jio catalogue.
