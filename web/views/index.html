@@ -16,6 +16,24 @@
     </nav>
     <section id="ott-panel" class="container mx-auto p-4 flex-grow" aria-labelledby="ott-heading">
       <h1 id="ott-heading" class="text-2xl font-bold mb-2">OTT Apps</h1>
+      <div class="border border-primary rounded-xl p-4 mb-4">
+        <h2 class="font-bold">Sun NXT · Personal subscription</h2>
+        <p class="text-sm mb-3">Sign in on Sun NXT. Your account stays on their website.</p>
+        <div class="flex flex-wrap gap-2">
+          <a class="btn btn-outline rounded-xl" target="_blank" rel="noopener noreferrer" href="https://www.sunnxt.com/">Open Sun NXT ↗</a>
+          <a class="btn btn-outline rounded-xl" target="_blank" rel="noopener noreferrer" href="https://www.sunnxt.com/live/sun-udaya-hd-dolby-vision-kannada-live/194411/sun-udaya-hd-dolby-vision">Sun Udaya HD ↗</a>
+        </div>
+        {{range .Channels}}
+        {{if ge (len .ID) 10}}{{if eq (slice .ID 0 10) "cc_sunnxt_"}}
+        <a class="btn btn-primary rounded-xl mt-2" href="/play/{{.ID}}">{{.Name}}</a>
+        {{end}}{{end}}
+        {{end}}
+      </div>
+      <details class="mb-4">
+        <summary class="font-bold">IPTV playlist for TiviMate and Dispatcharr</summary>
+        <p class="text-sm mb-3">Copy this link into your IPTV client. Only configured channels are included. Signing in on Sun NXT does not add channels to the playlist.</p>
+        <a class="link" href="/channels?type=m3u">JioTV-Go M3U playlist</a>
+      </details>
       {{if .PremiumProviders}}
       <p class="text-sm mb-3">Included in your active Jio plans</p>
       <input type="search" class="input input-bordered w-full mb-4" aria-label="Search OTT apps" placeholder="Search OTT apps" data-ott-search />

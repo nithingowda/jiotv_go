@@ -279,3 +279,17 @@ Select **Live TV only** to narrow the catalogue to channel-only entries.
 Items with a content ID remain in the full list because the provider
 playback route can also serve on-demand titles. The filter cannot add
 channels missing from the Jio catalogue.
+
+### Personal Sun NXT subscription
+
+The Sun NXT links open the official site in a separate tab. Browser login
+does not authorize an IPTV client. If your provider supplies a stable HLS
+URL for external players, add it to your [custom channels file](../CUSTOM_CHANNELS.md)
+with an ID beginning with `sunnxt_`, for example `sunnxt_udaya` (Kannada
+language 13, Entertainment category 5). Restart the server. Matching channels
+appear under OTT Apps as well as Live TV, subject to channel filters.
+
+Use the server URL followed by `/channels?type=m3u` in TiviMate or Dispatcharr.
+Custom playback redirects the client to the configured URL. Keep access private
+and avoid URLs containing credentials. A website link or a temporary browser
+session URL is unsuitable for this setup.
